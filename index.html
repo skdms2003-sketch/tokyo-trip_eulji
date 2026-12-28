@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>도쿄 4박 5일 커플 여행 플래너 (12/29 - 1/2)</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter & Noto Sans KR -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <!-- Font Awesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" />
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            rosewarm: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              500: '#f43f5e',
+              600: '#e11d48',
+              700: '#be123c',
+            },
+            navy: {
+              800: '#1e293b',
+              900: '#0f172a',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 0;
+      background-color: #f8fafc;
+    }
+
+    /* 지도 컨테이너 높이 확보 */
+    #map {
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+    }
+
+    /* 커스텀 스크롤바 */
+    .custom-scroll::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+
+    /* 커스텀 지도 마커 스타일 */
+    .custom-marker {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 9999px;
+      color: white;
+      font-weight: 700;
+      font-size: 12px;
+      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.3);
+      border: 2.5px solid #ffffff;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .custom-marker:hover {
+      transform: scale(1.18);
+      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.45);
+    }
+    .custom-marker-dashed {
+      border: 2.5px dashed #ffffff;
+    }
+    .marker-label {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      margin-top: 3px;
+      background: rgba(15, 23, 42, 0.85);
+      color: #ffffff;
+      font-size: 10px;
+      font-weight: 600;
+      padding: 2px 6px;
+      border-radius: 6px;
+      white-space: nowrap;
+      pointer-events: none;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.2);
+    }
+
+    /* Leaflet 팝업 커스텀 */
+    .leaflet-popup-content-wrapper {
+      border-radius: 14px;
+      box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15);
+    }
+    .leaflet-popup-content {
+      margin: 12px 14px;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="flex flex-col h-screen overflow-hidden text-slate-800">
+
+  <!-- 상단 헤더 -->
+  <header class="bg-navy-900 text-white px-4 py-3 flex flex-wrap items-center justify-between gap-2 shadow-md z-30 shrink-0">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-rosewarm-500 flex items-center justify-center shadow-inner">
+        <i class="fa-solid fa-heart text-white text-base"></i>
+      </div>
+      <div>
+        <h1 class="text-sm sm:text-base font-bold tracking-tight leading-tight flex items-center gap-2">
+          도쿄 4박 5일 커플 여행 플래너
+          <span class="hidden sm:inline-block text-[11px] font-medium bg-rosewarm-500/20 text-rosewarm-200 border border-rosewarm-500/40 px-2 py-0.5 rounded-full">
+            12/29 ~ 1/2
+          </span>
+        </h1>
+        <p class="text-[11px] text-slate-300 leading-tight mt-0.5">
+          나리타 인(12/29 12:15) · 아웃(1/2 11:00) | Google Maps 기반 셀프스냅 &amp; 동선 가이드
+        </p>
+      </div>
+    </div>
+
+    <!-- 우측 컨트롤 버튼들 -->
+    <div class="flex items-center gap-2">
+      <button id="btn-tips" class="text-xs font-medium bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/40 px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>연말연시 주의</span>
+      </button>
+      <button id="btn-reset-view" class="text-xs font-medium bg-slate-700 hover:bg-slate-600 text-white px-3 py-1.5 rounded-lg transition flex items-center gap-1.5">
+        <i class="fa-solid fa-expand"></i>
+        <span class="hidden sm:inline">전체 보기</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- 연말연시 주의사항 배너 (닫기 가능) -->
+  <div id="holiday-banner" class="bg-gradient-to-r from-amber-50 via-rosewarm-50 to-indigo-50 border-b border-amber-200/80 px-4 py-2 text-xs text-slate-700 flex items-center justify-between gap-3 shrink-0 z-20">
+    <div class="flex items-center gap-2 overflow-x-auto no-scrollbar whitespace-nowrap">
+      <span class="inline-flex items-center gap-1 bg-amber-500 text-white font-bold px-2 py-0.5 rounded-md text-[10px]">TIP</span>
+      <span><strong>1/1(신정):</strong> 백화점·맛집 휴무 다수 (신사 하츠모데 추천)</span>
+      <span class="text-slate-300">|</span>
+      <span><strong>시부야 스카이:</strong> 4주 전 사전 예약 필수 (조기 매진)</span>
+      <span class="text-slate-300">|</span>
+      <span><strong>1/2(귀국):</strong> 11:00 비행기 → 최소 <strong>07:00~07:30</strong> 숙소 출발!</span>
+    </div>
+    <button id="close-banner" class="text-slate-400 hover:text-slate-600 p-1 shrink-0" title="배너 닫기">
+      <i class="fa-solid fa-xmark"></i>
+    </button>
+  </div>
+
+  <!-- 일차별 필터 탭 바 -->
+  <nav class="bg-white border-b border-slate-200 px-3 py-2 flex items-center justify-between gap-2 shrink-0 z-20 overflow-x-auto no-scrollbar">
+    <div id="filter-tabs" class="flex items-center gap-1.5">
+      <!-- JS로 탭 버튼 동적 생성 -->
+    </div>
+
+    <!-- 경로선 & 지도 레이어 토글 -->
+    <div class="hidden md:flex items-center gap-2 shrink-0 pl-2 border-l border-slate-200">
+      <button id="toggle-route" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-rosewarm-50 text-rosewarm-700 hover:bg-rosewarm-100 transition flex items-center gap-1.5">
+        <i class="fa-solid fa-route"></i>
+        <span>동선선 ON</span>
+      </button>
+      <div class="inline-flex rounded-lg border border-slate-200 overflow-hidden bg-slate-50">
+        <button data-layer="roadmap" class="layer-btn text-xs font-semibold px-2.5 py-1.5 bg-navy-900 text-white transition">일반지도</button>
+        <button data-layer="satellite" class="layer-btn text-xs font-medium px-2.5 py-1.5 text-slate-600 hover:bg-slate-200 transition">위성지도</button>
+      </div>
+    </div>
+  </nav>
+
+  <!-- 메인 콘텐츠: 지도 + 사이드바(모바일은 하단 시트/리스트) -->
+  <main class="flex-1 flex flex-col lg:flex-row relative overflow-hidden">
+
+    <!-- 좌측: 인터랙티브 지도 영역 -->
+    <section class="relative w-full h-[55%] lg:h-full lg:flex-1">
+      <div id="map"></div>
+
+      <!-- 모바일용 플로팅 지도 컨트롤 -->
+      <div class="md:hidden absolute top-3 right-3 z-[400] flex flex-col gap-2">
+        <button id="mobile-layer-toggle" class="bg-white/95 backdrop-blur text-slate-700 shadow-md border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-layer-group text-rosewarm-500"></i>
+          <span id="mobile-layer-label">위성</span>
+        </button>
+        <button id="mobile-route-toggle" class="bg-white/95 backdrop-blur text-rosewarm-600 shadow-md border border-rosewarm-200 rounded-xl px-3 py-2 text-xs font-semibold flex items-center gap-1.5">
+          <i class="fa-solid fa-route"></i>
+          <span id="mobile-route-label">동선 ON</span>
+        </button>
+      </div>
+
+      <!-- 지도 좌하단 범례 -->
+      <div class="hidden sm:flex absolute bottom-4 left-4 z-[400] bg-white/95 backdrop-blur rounded-xl shadow-lg border border-slate-200 px-3 py-2 text-[11px] items-center gap-3">
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-indigo-600 inline-block"></span> A. 숙소</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rosewarm-500 inline-block"></span> 1일차</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600 inline-block"></span> 2일차</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-amber-500 inline-block"></span> 3일차</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-purple-600 border border-dashed border-white inline-block"></span> 4일차(미정)</span>
+        <span class="flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-sky-600 inline-block"></span> 5일차/공항</span>
+      </div>
+    </section>
+
+    <!-- 우측(모바일 하단): 일정 카드 목록 & 상세 정보 패널 -->
+    <aside class="w-full h-[45%] lg:h-full lg:w-[420px] xl:w-[460px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 flex flex-col shadow-xl z-20">
+      
+      <!-- 리스트 뷰 헤더 -->
+      <div id="sidebar-list-header" class="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
+        <div>
+          <h2 class="text-sm font-bold text-slate-800 flex items-center gap-1.5">
+            <i class="fa-solid fa-map-location-dot text-rosewarm-500"></i>
+            <span id="current-filter-title">전체 여행 스팟</span>
+          </h2>
+          <p class="text-[11px] text-slate-500">카드를 클릭하면 지도가 확대되고 상세 가이드가 열립니다.</p>
+        </div>
+        <span id="spot-count-badge" class="text-[11px] font-bold bg-navy-900 text-white px-2.5 py-1 rounded-full">0곳</span>
+      </div>
+
+      <!-- 카드 리스트 컨테이너 -->
+      <div id="spot-list" class="flex-1 overflow-y-auto custom-scroll p-3 space-y-2.5">
+        <!-- JS로 동적 렌더링 -->
+      </div>
+
+      <!-- 상세 정보 뷰 (선택 시 카드 리스트 위에 슬라이드/전환 표시) -->
+      <div id="spot-detail" class="hidden flex-1 flex-col h-full bg-white overflow-hidden">
+        <!-- 상세 상단 바 -->
+        <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between bg-slate-50 shrink-0">
+          <button id="btn-back-to-list" class="text-xs font-semibold text-slate-600 hover:text-navy-900 flex items-center gap-1.5 py-1 px-2 rounded-lg hover:bg-slate-200/70 transition">
+            <i class="fa-solid fa-arrow-left"></i>
+            목록으로 돌아가기
+          </button>
+          <span id="detail-day-badge" class="text-[11px] font-bold px-2.5 py-0.5 rounded-full text-white">1일차</span>
+        </div>
+
+        <!-- 상세 스크롤 영역 -->
+        <div id="detail-content" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+          <!-- JS로 상세 5가지 항목 렌더링 -->
+        </div>
+      </div>
+
+    </aside>
+  </main>
+
+  <!-- 연말연시 주의사항 모달 -->
+  <div id="tips-modal" class="hidden fixed inset-0 z-[1000] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full shadow-2xl overflow-hidden animate-[fadeIn_0.2s_ease-out]">
+      <div class="bg-navy-900 text-white px-5 py-4 flex items-center justify-between">
+        <h3 class="text-base font-bold flex items-center gap-2">
+          <i class="fa-solid fa-bell text-amber-400"></i>
+          도쿄 연말연시(12/29~1/2) 필수 체크리스트
+        </h3>
+        <button id="close-tips-modal" class="text-slate-300 hover:text-white p-1">
+          <i class="fa-solid fa-xmark text-lg"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-3.5 text-sm text-slate-700 max-h-[75vh] overflow-y-auto custom-scroll">
+        <div class="p-3 rounded-xl bg-rosewarm-50 border border-rosewarm-200">
+          <div class="font-bold text-rosewarm-700 mb-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-calendar-xmark"></i> 1. 1월 1일(오쇼가츠) 휴무 주의
+          </div>
+          <p class="text-xs leading-relaxed">
+            대부분의 백화점, 편집숍, 로컬 맛집이 12/31 오후 조기 마감하거나 1/1 하루 휴무합니다.
+            <strong>1/1에는 아사쿠사 센소지 하츠모데(새해 첫 참배)</strong>나 오다이바 산책처럼 연중무휴 야외 스팟 위주로 계획하세요.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="font-bold text-amber-800 mb-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-ticket"></i> 2. 시부야 스카이 &amp; 기모노 사전 예약
+          </div>
+          <p class="text-xs leading-relaxed">
+            연말 성수기라 <strong>시부야 스카이 노을/야경 타임</strong>은 오픈 직후 매진됩니다(공식 홈페이지/클룩 등 확인).
+            가와고에 기모노 대여도 커플 세트는 미리 예약해야 원하는 디자인을 고를 수 있습니다.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200">
+          <div class="font-bold text-indigo-800 mb-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-hotel"></i> 3. 숙소 위치 확정: 히가시카와구치역 (東川口駅)
+          </div>
+          <p class="text-xs leading-relaxed">
+            사이타마현 <strong>히가시카와구치역</strong>은 <strong>JR 무사시노선</strong>과 <strong>사이타마 고속철도(도쿄 메트로 난보쿠선 직통)</strong>가 교차하는 역으로, 조용하고 안전한 로컬 주거지입니다.
+            가와고에(2일차)와 도쿄타워·난보쿠선 방면(1일차) 접근성이 뛰어납니다.
+          </p>
+        </div>
+
+        <div class="p-3 rounded-xl bg-sky-50 border border-sky-200">
+          <div class="font-bold text-sky-800 mb-1 flex items-center gap-1.5">
+            <i class="fa-solid fa-plane-departure"></i> 4. 1/2(토) 오전 11:00 나리타 출국 타임라인
+          </div>
+          <ul class="text-xs space-y-1 list-disc list-inside leading-relaxed">
+            <li><strong>07:00 ~ 07:15:</strong> 히가시카와구치역 숙소 체크아웃 및 출발</li>
+            <li><strong>07:15 ~ 08:45:</strong> JR 무사시노선 → 케이세이선/스카이라이너 환승 이동</li>
+            <li><strong>08:45 ~ 09:00:</strong> 나리타 공항 도착 및 수속/면세점</li>
+            <li><strong>11:00:</strong> 항공기 출발 (연말연시 공항 혼잡 대비 여유 출발 권장)</li>
+          </ul>
+        </div>
+      </div>
+      <div class="px-5 py-3 bg-slate-50 border-t border-slate-100 text-right">
+        <button id="ok-tips-modal" class="bg-navy-900 hover:bg-slate-800 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">
+          확인했어요
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    // =========================================================================
+    // 1. 여행 데이터 정의 (한국인 커플여행 리뷰 기반)
+    // =========================================================================
+    const DAY_CONFIG = {
+      all:  { label: '전체 보기', short: '전체', color: '#0f172a', badgeClass: 'bg-slate-800' },
+      stay: { label: 'A. 숙소 거점', short: 'A.숙소', color: '#4f46e5', badgeClass: 'bg-indigo-600' },
+      day1: { label: '1일차 (12/29)', short: '1일차', color: '#e11d48', badgeClass: 'bg-rosewarm-600' },
+      day2: { label: '2일차 (12/30)', short: '2일차', color: '#059669', badgeClass: 'bg-emerald-600' },
+      day3: { label: '3일차 (12/31)', short: '3일차', color: '#d97706', badgeClass: 'bg-amber-500' },
+      day4: { label: '4일차 (1/1·미정)', short: '4일차(미정)', color: '#7c3aed', badgeClass: 'bg-purple-600' },
+      day5: { label: '5일차 (1/2·출국)', short: '5일차(출국)', color: '#0284c7', badgeClass: 'bg-sky-600' }
+    };
+
+    // 예약 배지 스타일
+    const RESERVATION_STYLES = {
+      required:    { text: '사전 예약 필수', bg: 'bg-rose-100', textCol: 'text-rose-700', border: 'border-rose-300', icon: 'fa-circle-exclamation' },
+      recommended: { text: '사전 예약 권장', bg: 'bg-amber-100', textCol: 'text-amber-800', border: 'border-amber-300', icon: 'fa-calendar-check' },
+      optional:    { text: '예약 불필요', bg: 'bg-emerald-100', textCol: 'text-emerald-700', border: 'border-emerald-300', icon: 'fa-circle-check' }
+    };
+
+    const SPOTS = [
+      // --- A. 숙소 ---
+      {
+        id: 'stay-main',
+        day: 'stay',
+        orderLabel: 'A',
+        name: '숙소: 히가시카와구치역 (東川口駅)',
+        subTitle: '사이타마현 가와구치시 · JR 무사시노선 & 사이타마 고속철도',
+        lat: 35.8753,
+        lng: 139.7441,
+        zoom: 14,
+        isTentative: false,
+        summary: '도쿄 북부 관문이자 조용하고 안전한 로컬 주거 지역입니다. JR 무사시노선과 사이타마 고속철도(도쿄 메트로 난보쿠선 직통)를 모두 이용할 수 있어 도심과 가와고에 이동에 유리합니다.',
+        photoSpots: [
+          '히가시카와구치역 앞 한적한 일본 동네 감성 아침 산책 스냅',
+          '인근 공원 및 가로수길 배경 커플 일상 컷'
+        ],
+        foodAndPlay: [
+          '인근 대형 쇼핑몰 이온몰 우라와미소노(AEON Mall) 방문 및 장보기',
+          '역 주변 편의점(세븐일레븐/로손/패밀리마트) 야식 및 로컬 이자카야·라멘집'
+        ],
+        cost: '숙소 예약 확정 금액 기준 (동네 식사/장보기 2인 약 3,000~5,000엔 / 약 2.7만~4.5만원)',
+        transport: 'JR 무사시노선(가와고에/디즈니/나리타 방면) & 사이타마 고속철도(도쿄 메트로 난보쿠선 직통 → 아자부주반/고라쿠엔/이다바시)',
+        reservation: 'required',
+        reservationDetail: '연말연시(12/29~1/2) 숙소 확정 예약서(주소·체크인 방법) 모바일/출력 저장 필수'
+      },
+
+      // --- B. 1일차 (12/29) ---
+      {
+        id: 'day1-narita-in',
+        day: 'day1',
+        orderLabel: '1-1',
+        name: '나리타 국제공항 (입국)',
+        subTitle: '12/29(화) 12:15 도착 예정',
+        lat: 35.7719,
+        lng: 140.3929,
+        zoom: 12,
+        isTentative: false,
+        summary: '입국 심사 및 수하물 수령 후 히가시카와구치역 숙소로 이동해 체크인합니다. (예상 도착 15:00~15:30)',
+        photoSpots: [
+          '입국장 Welcome to Tokyo 포토존에서 여행 시작 인증샷',
+          '열차 승강장 티켓/IC카드(스이카/파스모) 인증샷'
+        ],
+        foodAndPlay: [
+          '공항 내 편의점에서 첫 일본 음료·샌드위치 구매',
+          '포켓 와이파이 수령 또는 eSIM 활성화 확인'
+        ],
+        cost: '시내·숙소 이동 교통비: 1인 약 1,500~2,500엔 (약 1.3만~2.2만원)',
+        transport: '나리타공항 → 케이세이선(히가시마쓰도역 환승) → JR 무사시노선 → 히가시카와구치역 (약 1시간 20분~30분)',
+        reservation: 'recommended',
+        reservationDetail: '일반 전철/IC카드는 예약 불필요 / 스카이라이너 이용 시 온라인 사전 구매 할인 가능'
+      },
+      {
+        id: 'day1-tokyo-tower',
+        day: 'day1',
+        orderLabel: '1-2',
+        name: '도쿄타워 & 시바공원 셀프스냅',
+        subTitle: '1일차 저녁 메인 · 야경 & 커플 스냅',
+        lat: 35.6586,
+        lng: 139.7454,
+        zoom: 15,
+        isTentative: false,
+        summary: '히가시카와구치역 숙소 체크인(~15:30) 후 출발! 첫날 밤의 하이라이트, 한국인 커플들이 가장 사랑하는 도쿄타워 뷰 셀프스냅 성지입니다.',
+        photoSpots: [
+          '토후야 우카이 앞 지하 주차장 계단 (일명 도쿄타워 지하주차장 포토스팟, 대기 줄 있음)',
+          '시바공원(프린스 시바공원) 잔디밭 & 조조지(増上寺) 배경 커플 스냅',
+          '아카바네바시역 도보 10분 거리 횡단보도 & 언덕길 구도'
+        ],
+        foodAndPlay: [
+          '롯폰기 힐즈 / 아자부다이 힐즈 야경 감상 및 로맨틱 디너',
+          '도쿄타워 메인 데크(150m) 전망대 올라가기'
+        ],
+        cost: '셀프스냅 무료 / 전망대 1인 1,500엔~ (약 1.35만원) / 디너 2인 5,000~10,000엔 (약 4.5만~9만원)',
+        transport: '히가시카와구치역 → 사이타마 고속철도(난보쿠선 직통) → 아자부주반역 또는 오에도선 아카바네바시역 (약 45~55분, 1인 약 700~850엔)',
+        reservation: 'recommended',
+        reservationDetail: '야외 셀프스냅은 예약 불필요 / 도쿄타워 전망대 및 아자부다이·롯폰기 인기 레스토랑은 사전 예약 권장'
+      },
+      {
+        id: 'day1-roppongi-hills',
+        day: 'day1',
+        orderLabel: '1-3',
+        name: '롯폰기 힐즈 (도쿄 시티 뷰 야경)',
+        subTitle: '1일차 밤 · 도쿄타워 정면 뷰 & 케야키자카 일루미네이션',
+        lat: 35.6604,
+        lng: 139.7292,
+        zoom: 15,
+        isTentative: false,
+        summary: '도쿄타워 셀프스냅 후 오에도선 1정거장이면 도착! 실내 전망대 통창에서 정면으로 보이는 도쿄타워 야경과 연말 케야키자카 일루미네이션을 함께 즐길 수 있는 1일차 완벽 마무리 코스입니다.',
+        photoSpots: [
+          '52층 도쿄 시티 뷰(Tokyo City View) 실내 전망대 통창에서 정면으로 보이는 도쿄타워 야경',
+          '롯폰기 힐즈 앞 케야키자카(Keyakizaka) 일루미네이션(연말 시즌) 커플샷'
+        ],
+        foodAndPlay: [
+          '롯폰기 힐즈 내 레스토랑/카페 및 모리미술관(야간 개장 확인)',
+          '연말 케야키자카 거리 산책 및 66 플라자 야경 감상'
+        ],
+        cost: '도쿄 시티 뷰 전망대 입장료 약 2,000~2,400엔/인 (온라인 사전 예매 시 할인 가능). 스카이덱(옥상)은 별도 운영 여부/휴관 확인 필요',
+        transport: '도쿄타워(아카바네바시역)에서 도에이 오에도선 탑승 → 롯폰기역 하차(1정거장, 약 2분, 180엔) 후 도보 5분. 롯폰기역에서 히가시카와구치역(숙소) 귀가 시 히비야선→난보쿠선/사이타마 고속철도 환승(약 55~65분, 약 700~800엔)',
+        reservation: 'recommended',
+        reservationDetail: '연말(12/29) 야경 피크 시간대는 매진될 수 있어 "도쿄 시티 뷰" 온라인 사전 예매 권장. 케야키자카 거리는 무료/예약 불필요'
+      },
+
+      // --- C. 2일차 (12/30) ---
+      {
+        id: 'day2-koedo-kurari',
+        day: 'day2',
+        orderLabel: '2-1',
+        name: '고에도 구라리 (小江戸蔵里)',
+        subTitle: '12/30(수) 오전 · 옛 양조장 창고 복합문화공간',
+        lat: 35.9138,
+        lng: 139.4819,
+        zoom: 16,
+        isTentative: false,
+        summary: '1875년 창업한 옛 양조장 창고 3동(메이지·다이쇼·쇼와구라)을 개조한 복합문화공간입니다. 가와고에역에서 구라즈쿠리 거리로 걸어가는 길목에 있어 첫 번째 코스로 들르기 좋습니다.',
+        photoSpots: [
+          '붉은 벽돌과 전통 목조가 어우러진 메이지·다이쇼·쇼와구라 창고 외관',
+          '전통 사케 통이 진열된 시음 코너 감성 인증샷'
+        ],
+        foodAndPlay: [
+          '사이타마현 로컬 사케 시음 체험 (전용 코인 구매 후 자판기 시음)',
+          '가와고에 지역 특산품, 고구마 디저트 및 기념품 쇼핑'
+        ],
+        cost: '입장 무료 / 사케 시음 코인 약 500엔(4잔 기준) / 기념품 유동적',
+        transport: '히가시카와구치역 → JR 무사시노선(미나미우라와 환승) → 가와고에역 하차 후 도보 약 10~15분',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요 (연말 12/30 영업 여부 및 마감 시간 18:00 전후 체크 권장)'
+      },
+      {
+        id: 'day2-kumano-shrine',
+        day: 'day2',
+        orderLabel: '2-2',
+        name: '가와고에 구마노 신사 (川越熊野神社)',
+        subTitle: '12/30(수) 오전 · 개운·금전운 & 커플 체험',
+        lat: 35.9165,
+        lng: 139.4830,
+        zoom: 16,
+        isTentative: false,
+        summary: '개운과 인연, 금전운의 명소로 현지에서도 사랑받는 아기자기한 신사입니다. 커플이 함께 즐길 수 있는 재미있는 체험 요소가 많습니다.',
+        photoSpots: [
+          '삼족오(세 발 까마귀) 문양이 들어간 신사 도리이와 경내 산책길',
+          '동전을 씻으며 소원을 비는 다카라이케(보물 연못) 인증샷'
+        ],
+        foodAndPlay: [
+          '동전 씻기 체험 (씻은 돈을 지갑에 넣으면 금전운 상승)',
+          '운세 시험 고리 던지기(와나게) 커플 대결 & 발 지압 건강길 걷기'
+        ],
+        cost: '참배 무료 / 오미쿠지·고리 던지기 체험 100~300엔',
+        transport: '고에도 구라리에서 도보 약 5분 이동',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요'
+      },
+      {
+        id: 'day2-taisho-roman',
+        day: 'day2',
+        orderLabel: '2-3',
+        name: '다이쇼 로만 유메도리 (大正浪漫夢通り)',
+        subTitle: '12/30(수) 오전 · 레트로 화강암 돌길 서브 스냅',
+        lat: 35.9188,
+        lng: 139.4832,
+        zoom: 16,
+        isTentative: false,
+        summary: '화강암 돌길을 따라 다이쇼 시대의 레트로한 양옥과 전통 기와지붕 건물이 이어지는 약 160m 거리의 상점가입니다. 구라즈쿠리 거리와는 또 다른 고풍스러운 분위기라 셀프스냅 서브 촬영지로 최고입니다.',
+        photoSpots: [
+          '화강암 돌길과 레트로 양옥 간판을 배경으로 한 커플 워킹 스냅',
+          '가와고에 상공회의소 옛 건물 앞 클래식 구도'
+        ],
+        foodAndPlay: [
+          '전통 찻집·화과자 가게 구경 및 소품샵 쇼핑',
+          '기모노를 입고 걷기 좋은 조용하고 예쁜 골목 산책'
+        ],
+        cost: '관람 및 스냅 촬영 무료 (간식·소품 구매 유동적)',
+        transport: '가와고에 구마노 신사에서 도보 약 3~4분 이동',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요'
+      },
+      {
+        id: 'day2-ogakiku',
+        day: 'day2',
+        orderLabel: '2-4',
+        name: '오가와 기쿠 (小川菊)',
+        subTitle: '12/30(수) 점심 · 180년 전통 장어덮밥(우나주)',
+        lat: 35.9197,
+        lng: 139.4827,
+        zoom: 16,
+        isTentative: false,
+        summary: '180년 넘는 역사를 자랑하는 가와고에 대표 장어덮밥(우나주) 노포 전문점입니다. 숯불에 구워 낸 부드러운 장어와 비법 타레 소스가 일품입니다.',
+        photoSpots: [
+          '목조 전통 건물 외관 및 따뜻한 붉은 노렌(천막) 앞 인증샷',
+          '고급스러운 옻칠 찬합에 담긴 우나주(장어덮밥) 음식 샷'
+        ],
+        foodAndPlay: [
+          '대표 메뉴 우나주(장어덮밥) 및 죠(상)/특(특상) 세트 식사',
+          '대기 번호표를 먼저 뽑은 뒤 주변 상점가를 구경하며 기다리기'
+        ],
+        cost: '장어덮밥(우나주) 1인 약 4,000~5,500엔 (2인 약 8,000~11,000엔 / 약 7.2만~10만원)',
+        transport: '다이쇼 로만 유메도리 끝자락에서 도보 2분 이동',
+        reservation: 'recommended',
+        reservationDetail: '현장 번호표 대기제 운영. 연말연시(12/30)는 웨이팅이 매우 길 수 있으니 11시 오픈 전후로 먼저 번호표를 발급받는 것을 추천합니다.'
+      },
+      {
+        id: 'day2-starbucks',
+        day: 'day2',
+        orderLabel: '2-5',
+        name: '스타벅스 가와고에 도키노카네점',
+        subTitle: '12/30(수) 오후 · 전통 창고 컨셉 스토어 휴식',
+        lat: 35.9233,
+        lng: 139.4830,
+        zoom: 16,
+        isTentative: false,
+        summary: '가와고에 전통 목조 창고 양식을 그대로 살린 외관과 아늑한 내부 일본식 정원이 특징인 스타벅스 리저널 랜드마크 스토어입니다.',
+        photoSpots: [
+          '전통 창고 스타일의 매장 외관과 도키노카네가 어우러진 컷',
+          '매장 안쪽 야외 테라스·일본식 정원에서 즐기는 커피 인증샷'
+        ],
+        foodAndPlay: [
+          '셀프스냅 촬영 중간에 따뜻한 커피로 추위 녹이며 휴식',
+          '가와고에 한정/시즌 음료 및 머그컵 구경'
+        ],
+        cost: '음료 및 디저트 2인 약 1,200~2,000엔 (약 1.1만~1.8만원)',
+        transport: '오가와 기쿠에서 구라즈쿠리 거리를 따라 도보 약 5분 이동',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요 (인기 지점이라 좌석 확보에 시간이 걸릴 수 있음)'
+      },
+      {
+        id: 'day2-osatsuan',
+        day: 'day2',
+        orderLabel: '2-6',
+        name: '코에도 오사쓰안 (小江戸おさつ庵)',
+        subTitle: '12/30(수) 오후 · 명물 고구마 칩 꽃다발 간식',
+        lat: 35.9234,
+        lng: 139.4833,
+        zoom: 16,
+        isTentative: false,
+        summary: '도키노카네(시간의 종) 바로 옆에 위치한 줄 서서 먹는 길거리 간식 맛집! 가와고에 특산물 고구마를 얇게 튀겨 꽃다발처럼 담아줍니다.',
+        photoSpots: [
+          '도키노카네(시간의 종)를 배경으로 고구마 칩 꽃다발을 들고 찍는 필수 인증샷',
+          '바삭한 고구마 칩 클로즈업 스냅'
+        ],
+        foodAndPlay: [
+          '소금 버터 등 다양한 디핑 소스를 골라 찍어 먹는 고구마 칩',
+          '주변 간식 가게(고구마 소프트 아이스크림 등)와 함께 즐기기'
+        ],
+        cost: '고구마 칩 1개 약 500~600엔 (약 4,500~5,500원)',
+        transport: '스타벅스 가와고에 도키노카네점에서 도보 1분(바로 옆)',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요 (현장 줄 서기 구매, 카드/현금 결제 확인)'
+      },
+      {
+        id: 'day2-kawagoe',
+        day: 'day2',
+        orderLabel: '2-7',
+        name: '가와고에 구라즈쿠리·히카와 신사',
+        subTitle: '12/30(수) 메인 · 셀프스냅 & 작은 에도 완주',
+        lat: 35.9250,
+        lng: 139.4858,
+        zoom: 15,
+        isTentative: false,
+        summary: '히가시카와구치역 숙소의 최대 장점! 같은 사이타마현에 있어 가와고에까지 편하게 당일치기로 다녀올 수 있으며, 전통 거리와 히카와 신사에서 인생 커플 스냅을 남길 수 있습니다.',
+        photoSpots: [
+          '구라즈쿠리 거리(전통 검은 벽 가옥이 이어진 메인 거리)',
+          '토키노카네(시간의 종) 골목 감성 컷',
+          '히카와 신사(형형색색 풍경 터널 & 도미 운세 타이미쿠지 낚시 체험)',
+          '가시야 요코초(옛날 과자 골목 아기자기한 배경)'
+        ],
+        foodAndPlay: [
+          '기모노 / 유카타 커플 대여 체험 (헤어 세팅 포함 추천)',
+          '코에도(COEDO) 수제 맥주 & 옛날 과자 구경',
+          '※ 상점이 오후 5~6시쯤 일찍 마감하므로 저녁은 이케부쿠로 선샤인시티 연계 추천'
+        ],
+        cost: '왕복 교통 1인 약 1,000~1,300엔 (약 9천~1.2만원) / 기모노 2인 7,000~10,000엔',
+        transport: '코에도 오사쓰안에서 구라즈쿠리 거리/가시야 요코초 구경 후 히카와 신사까지 도보 약 10~15분',
+        reservation: 'recommended',
+        reservationDetail: '기모노 대여 사전 예약 권장! ※ 상점들이 오후 5시 전후로 일찍 마감하므로 오전 출발 필수'
+      },
+
+      // --- D. 3일차 (12/31) ---
+      {
+        id: 'day3-harajuku',
+        day: 'day3',
+        orderLabel: '3-1',
+        name: '하라주쿠 & 메이지신궁',
+        subTitle: '12/31(목) 오전 · 숲길 & 타케시타도리',
+        lat: 35.6702,
+        lng: 139.7027,
+        zoom: 15,
+        isTentative: false,
+        summary: '고요한 도심 숲 메이지신궁 산책 후 하라주쿠의 활기찬 타케시타도리 거리와 빈티지 숍을 둘러봅니다.',
+        photoSpots: [
+          '메이지신궁 거대 도리이(입구)와 울창한 숲길 스냅',
+          '도큐 플라자 오모테산도 하라주쿠 거울 에스컬레이터'
+        ],
+        foodAndPlay: [
+          '하라주쿠 타케시타도리 크레페 & 빈티지/편집숍 쇼핑',
+          '인기 라멘/돈카츠 맛집 점심 식사'
+        ],
+        cost: '간식·식비 2인 약 4,000~7,000엔 (약 3.6만~6.3만원)',
+        transport: '히가시카와구치역 → 난보쿠선/JR 환승 → 하라주쿠역 또는 메이지진구마에역 (약 45~55분)',
+        reservation: 'optional',
+        reservationDetail: '대부분 예약 불필요 (연말 12/31에는 일부 매장 조기 마감 시간 체크 필수)'
+      },
+      {
+        id: 'day3-omotesando',
+        day: 'day3',
+        orderLabel: '3-2',
+        name: '오모테산도 & 캣스트리트',
+        subTitle: '12/31(목) 오후 · 감성 카페 & 쇼핑 거리',
+        lat: 35.6652,
+        lng: 139.7123,
+        zoom: 15,
+        isTentative: false,
+        summary: '세련된 건축물과 감성 카페, 편집숍이 모여 있는 도쿄의 대표 데이트 코스입니다. 하라주쿠에서 도보로 이동합니다.',
+        photoSpots: [
+          '오모테산도 캣스트리트 편집숍 감성 골목 스냅',
+          '오모테산도 힐즈 & 느티나무 가로수길'
+        ],
+        foodAndPlay: [
+          '감성 카페(카페 키츠네, 블루보틀, 넘버슈가 카라멜) 티타임',
+          '오모테산도 힐즈 및 유명 브랜드 플래그십 스토어 쇼핑'
+        ],
+        cost: '카페·디저트 2인 약 2,500~4,500엔 (약 2.2만~4만원)',
+        transport: '하라주쿠/메이지진구마에역에서 도보 5~10분 이동',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요 (인기 카페는 현장 대기 있을 수 있음)'
+      },
+      {
+        id: 'day3-shibuya',
+        day: 'day3',
+        orderLabel: '3-3',
+        name: '시부야 스크램블 & 시부야 스카이',
+        subTitle: '12/31(목) 노을~야경 메인',
+        lat: 35.6580,
+        lng: 139.7016,
+        zoom: 15,
+        isTentative: false,
+        summary: '도쿄 최고의 랜드마크! 스크램블 교차로를 건너고 시부야 스카이에서 황홀한 노을과 도쿄 야경을 감상하세요.',
+        photoSpots: [
+          '시부야 스카이 46층 유리 코너(SKY EDGE) 인생 커플샷',
+          '시부야 스크램블 교차로(츠타야 스타벅스 2층 뷰)'
+        ],
+        foodAndPlay: [
+          '시부야 스카이 전망대(일몰 30분 전 입장 추천)',
+          '시부야 파르코·로프트·메가 돈키호테 쇼핑'
+        ],
+        cost: '시부야 스카이 1인 2,500엔~ (약 2.25만원) / 저녁·쇼핑 2인 15,000엔~ (약 13.5만원~)',
+        transport: '오모테산도에서 도보 15분 또는 긴자선/한조몬선 시부야역 1정거장 (약 2분)',
+        reservation: 'required',
+        reservationDetail: '시부야 스카이는 사전 예약 필수! (12/31 연말 노을 타임은 초고속 매진 & 단축 영업 시간 체크)'
+      },
+      {
+        id: 'day3-shinjuku',
+        day: 'day3',
+        orderLabel: '3-4',
+        name: '신주쿠 (가부키초 & 오모이데요코초)',
+        subTitle: '12/31(목) 밤 · 연말 이자카야 & 야경',
+        lat: 35.6896,
+        lng: 139.7006,
+        zoom: 15,
+        isTentative: false,
+        summary: '화려한 네온사인이 가득한 신주쿠의 밤거리에서 연말을 마무리하는 저녁 식사와 이자카야 투어.',
+        photoSpots: [
+          '오모이데요코초(추억의 골목) 빨간 등롱과 레트로 골목',
+          '가부키초 네온사인 & 고질라 헤드 거리'
+        ],
+        foodAndPlay: [
+          '신주쿠 규카츠 모토무라 또는 오모이데요코초 야키토리(꼬치구이)',
+          '돈키호테 신주쿠점 심야 쇼핑'
+        ],
+        cost: '2인 식사·주류 약 6,000~12,000엔 (약 5.4만~10.8만원)',
+        transport: '시부야에서 JR 야마노테선 약 7분 (귀가 시 난보쿠선/JR 환승 히가시카와구치역 약 50분)',
+        reservation: 'recommended',
+        reservationDetail: '연말 밤 인기 이자카야·디너는 예약 권장 (규카츠 등은 현장 웨이팅)'
+      },
+
+      // --- E. 4일차 (1/1 - 일정 미정 추천 후보지) ---
+      {
+        id: 'day4-asakusa',
+        day: 'day4',
+        orderLabel: '4?',
+        name: '[후보 1] 아사쿠사 센소지 (하츠모데)',
+        subTitle: '1/1(금) 미정 일정 · 신년 분위기 추천',
+        lat: 35.7148,
+        lng: 139.7967,
+        zoom: 15,
+        isTentative: true,
+        summary: '일정 미정 슬롯 추천 1순위! 1월 1일 일본 전통 새해 첫 참배(하츠모데) 분위기를 가장 생생하게 느낄 수 있는 곳입니다.',
+        photoSpots: [
+          '카미나리몬 거대 붉은 제등 앞 커플 샷',
+          '나카미세도리 먹거리 골목 & 오층탑 배경 스냅'
+        ],
+        foodAndPlay: [
+          '오미쿠지(새해 운세 뽑기) 체험 & 길거리 멘치카츠·실크푸딩',
+          '인력거 체험 또는 스미다강 건너 스카이트리 산책'
+        ],
+        cost: '참배 무료 / 길거리 간식·운세 2인 2,000~4,000엔 (약 1.8만~3.6만원)',
+        transport: '히가시카와구치역 → JR 무사시노선/사이타마 고속철도 환승 → 아사쿠사역 (약 45~55분)',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요 (단, 1/1 오전~오후 인파가 매우 많으므로 소지품 주의)'
+      },
+      {
+        id: 'day4-ueno',
+        day: 'day4',
+        orderLabel: '4?',
+        name: '[후보 2] 우에노 공원 & 아메요코 시장',
+        subTitle: '1/1(금) 미정 일정 · 산책 & 길거리 먹거리',
+        lat: 35.7141,
+        lng: 139.7741,
+        zoom: 15,
+        isTentative: true,
+        summary: '히가시카와구치역에서 비교적 가까운 우에노! 신정에도 문을 여는 공원 산책과 활기찬 아메요코 시장을 둘러볼 수 있습니다.',
+        photoSpots: [
+          '우에노 온시 공원 분수대 광장 & 도쇼구 신사',
+          '아메요코 시장 입구 간판과 활기찬 거리 스냅'
+        ],
+        foodAndPlay: [
+          '아메요코 시장 길거리 음식(타코야키, 과일꼬치, 케밥) & 돈키호테',
+          '야마토역/우에노 인근 카페 티타임'
+        ],
+        cost: '2인 먹거리·기념품 쇼핑 약 4,000~8,000엔 (약 3.6만~7.2만원)',
+        transport: '히가시카와구치역 → JR 무사시노선(미나미우라와 환승) → JR 게이힌도호쿠선 우에노역 (약 45분)',
+        reservation: 'optional',
+        reservationDetail: '예약 불필요 (1/1 일부 박물관·상점 휴무 여부 사전 체크)'
+      },
+      {
+        id: 'day4-ginza',
+        day: 'day4',
+        orderLabel: '4?',
+        name: '[후보 3] 도쿄역 & 긴자 거리 산책',
+        subTitle: '1/1(금) 미정 일정 · ※ 신정 백화점 휴무 주의',
+        lat: 35.6719,
+        lng: 139.7650,
+        zoom: 15,
+        isTentative: true,
+        summary: '클래식한 도쿄역 붉은 벽돌 건물과 세련된 긴자 거리를 산책하는 코스. ※ 1/1은 다수 백화점이 휴무입니다.',
+        photoSpots: [
+          '도쿄역 마루노우치 광장 붉은 벽돌 야경 커플 스냅',
+          '긴자 와코 시계탑 교차로 클래식 도심 스냅'
+        ],
+        foodAndPlay: [
+          '도쿄역 캐릭터 스트리트(영업 여부 확인) & 라멘 스트리트',
+          '긴자 거리 산책 및 연중무휴 카페/레스토랑 방문'
+        ],
+        cost: '쇼핑 및 식사 예산에 따라 유동적 (2인 식사 5,000~10,000엔)',
+        transport: '히가시카와구치역 → 난보쿠선/JR 환승 → 도쿄역/긴자역 (약 45~55분)',
+        reservation: 'optional',
+        reservationDetail: '1/1 백화점·유명 식당 휴무 여부를 구글맵에서 당일 꼭 확인하세요!'
+      },
+
+      // --- F. 5일차 (1/2 - 귀국) ---
+      {
+        id: 'day5-narita-out',
+        day: 'day5',
+        orderLabel: '5',
+        name: '나리타 국제공항 (출국)',
+        subTitle: '1/2(토) 11:00 출발 (08:45~09:00 도착 권장)',
+        lat: 35.7647,
+        lng: 140.3863,
+        zoom: 12,
+        isTentative: false,
+        summary: '아쉬운 도쿄 4박 5일 여행 마무리! 오전 11시 비행기이므로 최소 07:00~07:15에는 히가시카와구치역에서 출발해야 안전합니다.',
+        photoSpots: [
+          '면세점 쇼핑백 & 탑승 게이트 귀국 인증샷'
+        ],
+        foodAndPlay: [
+          '나리타 공항 면세점 마지막 선물 구매 (도쿄 바나나, 로이스 초콜릿, 시로이 코이비토 등)',
+          '남은 동전/엔화 편의점 및 자판기에서 탈탈 털어 쓰기'
+        ],
+        cost: '공항 이동 교통비: 1인 약 1,500~2,500엔 (약 1.3만~2.2만원)',
+        transport: '히가시카와구치역(07:00~07:15 출발) → JR 무사시노선(히가시마쓰도역 환승) → 케이세이선 → 나리타공항(08:45 도착)',
+        reservation: 'recommended',
+        reservationDetail: '일반 전철/IC카드는 예약 불필요 / 연휴 공항 수속 대기 감안해 여유 출발 필수'
+      }
+    ];
+
+    // 일차별 동선 연결(Polyline) 정의
+    const ROUTES = {
+      day1: [ [35.7719, 140.3929], [35.8753, 139.7441], [35.6586, 139.7454], [35.6604, 139.7292], [35.8753, 139.7441] ],
+      day2: [
+        [35.8753, 139.7441], // 히가시카와구치역(숙소)
+        [35.9138, 139.4819], // 고에도 구라리
+        [35.9165, 139.4830], // 가와고에 구마노 신사
+        [35.9188, 139.4832], // 다이쇼 로만 유메도리
+        [35.9197, 139.4827], // 오가와 기쿠
+        [35.9233, 139.4830], // 스타벅스 가와고에 도키노카네점
+        [35.9234, 139.4833], // 코에도 오사쓰안
+        [35.9250, 139.4858]  // 구라즈쿠리 거리/도키노카네/히카와 신사
+      ],
+      day3: [ [35.8753, 139.7441], [35.6702, 139.7027], [35.6652, 139.7123], [35.6580, 139.7016], [35.6896, 139.7006] ],
+      day5: [ [35.8753, 139.7441], [35.7647, 140.3863] ]
+    };
+
+    // =========================================================================
+    // 2. 상태 변수 & 지도 초기화 (Google Maps 타일 레이어)
+    // =========================================================================
+    let currentFilter = 'all';
+    let showRoutes = true;
+    let currentMapLayer = 'roadmap';
+    let markersMap = {};      // id -> Leaflet marker
+    let routeLayers = [];     // polyline layers
+
+    // 지도 생성
+    const map = L.map('map', {
+      center: [35.70, 139.82],
+      zoom: 11,
+      zoomControl: true
+    });
+
+    // Google Maps 타일 레이어 (API 키 불필요)
+    const googleRoadmap = L.tileLayer('https://mt1.google.com/vt/lyrs=m&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      attribution: '&copy; Google Maps'
+    });
+
+    const googleSatellite = L.tileLayer('https://mt1.google.com/vt/lyrs=y&x={x}&y={y}&z={z}', {
+      maxZoom: 20,
+      attribution: '&copy; Google Maps'
+    });
+
+    googleRoadmap.addTo(map);
+
+    // =========================================================================
+    // 3. UI 렌더링 함수
+    // =========================================================================
+
+    // 필터 탭 생성
+    function renderFilterTabs() {
+      const container = document.getElementById('filter-tabs');
+      container.innerHTML = '';
+
+      Object.entries(DAY_CONFIG).forEach(([key, cfg]) => {
+        const btn = document.createElement('button');
+        const isActive = key === currentFilter;
+        btn.className = `text-xs font-semibold px-3 py-1.5 rounded-full whitespace-nowrap transition flex items-center gap-1.5 border ${
+          isActive
+            ? 'bg-navy-900 text-white border-navy-900 shadow-sm'
+            : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-100'
+        }`;
+
+        const dotColor = isActive ? '#ffffff' : cfg.color;
+        btn.innerHTML = `
+          ${key !== 'all' ? `<span class="w-2 h-2 rounded-full inline-block" style="background:${dotColor}"></span>` : ''}
+          <span>${cfg.short}</span>
+        `;
+
+        btn.addEventListener('click', () => {
+          currentFilter = key;
+          backToList();
+          renderFilterTabs();
+          renderMapMarkersAndRoutes();
+          renderSpotList();
+          fitMapToFilteredSpots();
+        });
+
+        container.appendChild(btn);
+      });
+    }
+
+    // 마커 & 동선선 그리기
+    function renderMapMarkersAndRoutes() {
+      // 기존 마커 제거
+      Object.values(markersMap).forEach(m => map.removeLayer(m));
+      markersMap = {};
+
+      // 기존 경로선 제거
+      routeLayers.forEach(l => map.removeLayer(l));
+      routeLayers = [];
+
+      const filtered = getFilteredSpots();
+
+      // 마커 추가
+      filtered.forEach(spot => {
+        const cfg = DAY_CONFIG[spot.day];
+        const size = spot.day === 'stay' ? 36 : 32;
+        const dashedClass = spot.isTentative ? 'custom-marker-dashed' : '';
+
+        const icon = L.divIcon({
+          className: '',
+          html: `
+            <div style="position:relative; width:${size}px; height:${size}px;">
+              <div class="custom-marker ${dashedClass}" style="width:${size}px; height:${size}px; background-color:${cfg.color};">
+                ${spot.orderLabel}
+              </div>
+              <div class="marker-label">${spot.name.replace('[후보 ', '[').split(' (')[0].split(' &')[0]}</div>
+            </div>
+          `,
+          iconSize: [size, size],
+          iconAnchor: [size / 2, size / 2]
+        });
+
+        const marker = L.marker([spot.lat, spot.lng], { icon }).addTo(map);
+        marker.on('click', () => {
+          selectSpot(spot.id);
+        });
+
+        markersMap[spot.id] = marker;
+      });
+
+      // 동선선 추가
+      if (showRoutes) {
+        Object.entries(ROUTES).forEach(([dayKey, coords]) => {
+          if (currentFilter === 'all' || currentFilter === dayKey) {
+            const cfg = DAY_CONFIG[dayKey];
+            const poly = L.polyline(coords, {
+              color: cfg.color,
+              weight: 3.5,
+              opacity: 0.72,
+              dashArray: dayKey === 'day5' ? '8, 8' : '6, 6'
+            }).addTo(map);
+            routeLayers.push(poly);
+          }
+        });
+      }
+    }
+
+    // 필터링된 스팟 반환
+    function getFilteredSpots() {
+      if (currentFilter === 'all') return SPOTS;
+      return SPOTS.filter(s => s.day === currentFilter);
+    }
+
+    // 지도를 현재 필터 스팟에 맞게 fitBounds
+    function fitMapToFilteredSpots() {
+      const filtered = getFilteredSpots();
+      if (filtered.length === 0) return;
+
+      if (filtered.length === 1) {
+        map.flyTo([filtered[0].lat, filtered[0].lng], filtered[0].zoom || 14, { duration: 0.8 });
+      } else {
+        const bounds = L.latLngBounds(filtered.map(s => [s.lat, s.lng]));
+        map.flyToBounds(bounds.pad(0.18), { duration: 0.8, maxZoom: 14 });
+      }
+    }
+
+    // 사이드바 카드 목록 렌더링
+    function renderSpotList() {
+      const listEl = document.getElementById('spot-list');
+      const titleEl = document.getElementById('current-filter-title');
+      const badgeEl = document.getElementById('spot-count-badge');
+
+      const filtered = getFilteredSpots();
+      titleEl.textContent = DAY_CONFIG[currentFilter].label;
+      badgeEl.textContent = `${filtered.length}곳`;
+
+      listEl.innerHTML = '';
+
+      filtered.forEach(spot => {
+        const cfg = DAY_CONFIG[spot.day];
+        const res = RESERVATION_STYLES[spot.reservation];
+
+        const card = document.createElement('button');
+        card.className = `w-full text-left p-3.5 rounded-2xl border transition-all duration-200 bg-white hover:shadow-md hover:border-rosewarm-300 group ${
+          spot.isTentative ? 'border-dashed border-purple-300 bg-purple-50/30' : 'border-slate-200'
+        }`;
+
+        const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}`;
+
+        card.innerHTML = `
+          <div class="flex items-start gap-3">
+            <div class="w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-white text-xs font-bold shadow-sm mt-0.5 ${
+              spot.isTentative ? 'border-2 border-dashed border-white' : ''
+            }" style="background-color:${cfg.color}">
+              ${spot.orderLabel}
+            </div>
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center justify-between gap-2 mb-0.5">
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full text-white" style="background-color:${cfg.color}">
+                  ${cfg.short}
+                </span>
+                <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full border ${res.bg} ${res.textCol} ${res.border}">
+                  <i class="fa-solid ${res.icon} mr-0.5"></i>${res.text}
+                </span>
+              </div>
+              <h3 class="text-sm font-bold text-slate-800 group-hover:text-rosewarm-600 transition truncate">
+                ${spot.name}
+              </h3>
+              <p class="text-[11px] text-slate-500 mt-0.5 line-clamp-1">${spot.subTitle}</p>
+              <div class="flex items-center gap-3 mt-2 text-[11px] text-slate-400">
+                <span class="flex items-center gap-1"><i class="fa-solid fa-camera text-rosewarm-400"></i>스팟 ${spot.photoSpots.length}</span>
+                <a href="${gmapUrl}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation()" class="flex items-center gap-1 text-sky-600 hover:text-sky-700 font-semibold hover:underline">
+                  <i class="fa-solid fa-location-arrow"></i>구글맵
+                </a>
+                <span class="ml-auto text-rosewarm-500 font-semibold group-hover:translate-x-0.5 transition flex items-center gap-0.5">
+                  확대·상세 <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                </span>
+              </div>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener('click', () => selectSpot(spot.id));
+        listEl.appendChild(card);
+      });
+    }
+
+    // 스팟 선택: 지도 확대 + 상세 정보 패널 표시
+    function selectSpot(id) {
+      const spot = SPOTS.find(s => s.id === id);
+      if (!spot) return;
+
+      // 지도 부드럽게 Zoom-in
+      map.flyTo([spot.lat, spot.lng], spot.zoom || 15, { duration: 0.9 });
+
+      // 상세 패널 표시
+      document.getElementById('sidebar-list-header').classList.add('hidden');
+      document.getElementById('spot-list').classList.add('hidden');
+      const detailEl = document.getElementById('spot-detail');
+      detailEl.classList.remove('hidden');
+      detailEl.classList.add('flex');
+
+      const cfg = DAY_CONFIG[spot.day];
+      const res = RESERVATION_STYLES[spot.reservation];
+
+      const dayBadge = document.getElementById('detail-day-badge');
+      dayBadge.textContent = cfg.label;
+      dayBadge.style.backgroundColor = cfg.color;
+
+      const contentEl = document.getElementById('detail-content');
+      contentEl.innerHTML = `
+        <!-- 제목 & 요약 -->
+        <div>
+          <div class="flex items-center gap-2 mb-1.5 flex-wrap">
+            <span class="text-xs font-bold px-2.5 py-0.5 rounded-full border ${res.bg} ${res.textCol} ${res.border}">
+              <i class="fa-solid ${res.icon} mr-1"></i>${res.text}
+            </span>
+            ${spot.isTentative ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-purple-100 text-purple-700 border border-purple-200">미정 일정 추천 후보</span>' : ''}
+          </div>
+          <h2 class="text-lg font-bold text-slate-900 leading-snug">${spot.name}</h2>
+          <p class="text-xs font-medium text-slate-500 mt-0.5">${spot.subTitle}</p>
+          <p class="text-xs text-slate-600 mt-2.5 leading-relaxed bg-slate-50 p-3 rounded-xl border border-slate-100">
+            ${spot.summary}
+          </p>
+          ${spot.notice ? `
+            <div class="mt-2.5 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900 leading-relaxed">
+              ${spot.notice}
+            </div>
+          ` : ''}
+        </div>
+
+        <!-- 1. 사진 스팟 -->
+        <div class="rounded-2xl border border-rosewarm-100 bg-rosewarm-50/40 p-3.5">
+          <h3 class="text-xs font-bold text-rosewarm-700 flex items-center gap-1.5 mb-2">
+            <span class="w-5 h-5 rounded-md bg-rosewarm-500 text-white flex items-center justify-center text-[10px]">
+              <i class="fa-solid fa-camera"></i>
+            </span>
+            📸 사진 스팟 (셀프스냅 &amp; 커플 꿀팁)
+          </h3>
+          <ul class="space-y-1.5 text-xs text-slate-700">
+            ${spot.photoSpots.map(item => `
+              <li class="flex items-start gap-2 leading-relaxed">
+                <i class="fa-solid fa-heart text-rosewarm-400 text-[10px] mt-1 shrink-0"></i>
+                <span>${item}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+
+        <!-- 2. 먹거리 / 놀거리 -->
+        <div class="rounded-2xl border border-amber-100 bg-amber-50/40 p-3.5">
+          <h3 class="text-xs font-bold text-amber-800 flex items-center gap-1.5 mb-2">
+            <span class="w-5 h-5 rounded-md bg-amber-500 text-white flex items-center justify-center text-[10px]">
+              <i class="fa-solid fa-utensils"></i>
+            </span>
+            🍜 먹거리 / 🛍️ 놀거리
+          </h3>
+          <ul class="space-y-1.5 text-xs text-slate-700">
+            ${spot.foodAndPlay.map(item => `
+              <li class="flex items-start gap-2 leading-relaxed">
+                <i class="fa-solid fa-star text-amber-400 text-[10px] mt-1 shrink-0"></i>
+                <span>${item}</span>
+              </li>
+            `).join('')}
+          </ul>
+        </div>
+
+        <!-- 3. 예상 비용 -->
+        <div class="rounded-2xl border border-emerald-100 bg-emerald-50/40 p-3.5">
+          <h3 class="text-xs font-bold text-emerald-800 flex items-center gap-1.5 mb-1.5">
+            <span class="w-5 h-5 rounded-md bg-emerald-600 text-white flex items-center justify-center text-[10px]">
+              <i class="fa-solid fa-yen-sign"></i>
+            </span>
+            💰 예상 비용 (엔화 / 원화 참고)
+          </h3>
+          <p class="text-xs text-slate-700 leading-relaxed">${spot.cost}</p>
+        </div>
+
+        <!-- 4. 교통 -->
+        <div class="rounded-2xl border border-sky-100 bg-sky-50/40 p-3.5">
+          <h3 class="text-xs font-bold text-sky-800 flex items-center gap-1.5 mb-1.5">
+            <span class="w-5 h-5 rounded-md bg-sky-600 text-white flex items-center justify-center text-[10px]">
+              <i class="fa-solid fa-train-subway"></i>
+            </span>
+            🚆 교통 및 이동 팁
+          </h3>
+          <p class="text-xs text-slate-700 leading-relaxed">${spot.transport}</p>
+        </div>
+
+        <!-- 5. 예약 필요 여부 -->
+        <div class="rounded-2xl border ${res.border} ${res.bg} p-3.5">
+          <h3 class="text-xs font-bold ${res.textCol} flex items-center gap-1.5 mb-1.5">
+            <i class="fa-solid ${res.icon}"></i>
+            📅 예약 필요 여부: ${res.text}
+          </h3>
+          <p class="text-xs text-slate-700 leading-relaxed">${spot.reservationDetail}</p>
+        </div>
+
+        <!-- 구글 맵 외부 열기 링크 -->
+        <div class="pt-1 pb-3">
+          <a href="https://www.google.com/maps/search/?api=1&query=${spot.lat},${spot.lng}" target="_blank" rel="noopener noreferrer"
+             class="w-full inline-flex items-center justify-center gap-2 bg-navy-900 hover:bg-slate-800 text-white text-xs font-semibold py-2.5 px-4 rounded-xl transition shadow-sm">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            Google Maps 앱에서 길찾기 / 저장 열기
+          </a>
+        </div>
+      `;
+    }
+
+    // 목록으로 돌아가기
+    function backToList() {
+      document.getElementById('spot-detail').classList.add('hidden');
+      document.getElementById('spot-detail').classList.remove('flex');
+      document.getElementById('sidebar-list-header').classList.remove('hidden');
+      document.getElementById('spot-list').classList.remove('hidden');
+    }
+
+    // 지도 레이어 전환
+    function setMapLayer(type) {
+      currentMapLayer = type;
+      if (type === 'satellite') {
+        map.removeLayer(googleRoadmap);
+        googleSatellite.addTo(map);
+      } else {
+        map.removeLayer(googleSatellite);
+        googleRoadmap.addTo(map);
+      }
+
+      document.querySelectorAll('.layer-btn').forEach(btn => {
+        if (btn.dataset.layer === type) {
+          btn.classList.add('bg-navy-900', 'text-white', 'font-semibold');
+          btn.classList.remove('text-slate-600', 'hover:bg-slate-200', 'font-medium');
+        } else {
+          btn.classList.remove('bg-navy-900', 'text-white', 'font-semibold');
+          btn.classList.add('text-slate-600', 'hover:bg-slate-200', 'font-medium');
+        }
+      });
+
+      const mobileLabel = document.getElementById('mobile-layer-label');
+      if (mobileLabel) {
+        mobileLabel.textContent = type === 'satellite' ? '일반' : '위성';
+      }
+    }
+
+    // 동선선 토글
+    function toggleRoute() {
+      showRoutes = !showRoutes;
+      const btn = document.getElementById('toggle-route');
+      const mobileLabel = document.getElementById('mobile-route-label');
+
+      if (showRoutes) {
+        btn.innerHTML = '<i class="fa-solid fa-route"></i><span>동선선 ON</span>';
+        btn.className = 'text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-rosewarm-50 text-rosewarm-700 hover:bg-rosewarm-100 transition flex items-center gap-1.5';
+        if (mobileLabel) mobileLabel.textContent = '동선 ON';
+      } else {
+        btn.innerHTML = '<i class="fa-solid fa-route"></i><span>동선선 OFF</span>';
+        btn.className = 'text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-slate-100 text-slate-500 hover:bg-slate-200 transition flex items-center gap-1.5';
+        if (mobileLabel) mobileLabel.textContent = '동선 OFF';
+      }
+      renderMapMarkersAndRoutes();
+    }
+
+    // =========================================================================
+    // 4. 이벤트 리스너 바인딩 & 초기 실행
+    // =========================================================================
+    document.getElementById('btn-back-to-list').addEventListener('click', () => {
+      backToList();
+      fitMapToFilteredSpots();
+    });
+
+    document.getElementById('btn-reset-view').addEventListener('click', () => {
+      currentFilter = 'all';
+      backToList();
+      renderFilterTabs();
+      renderMapMarkersAndRoutes();
+      renderSpotList();
+      fitMapToFilteredSpots();
+    });
+
+    document.getElementById('toggle-route').addEventListener('click', toggleRoute);
+    document.getElementById('mobile-route-toggle').addEventListener('click', toggleRoute);
+
+    document.querySelectorAll('.layer-btn').forEach(btn => {
+      btn.addEventListener('click', () => setMapLayer(btn.dataset.layer));
+    });
+
+    document.getElementById('mobile-layer-toggle').addEventListener('click', () => {
+      setMapLayer(currentMapLayer === 'roadmap' ? 'satellite' : 'roadmap');
+    });
+
+    // 배너 닫기
+    document.getElementById('close-banner').addEventListener('click', () => {
+      document.getElementById('holiday-banner').classList.add('hidden');
+      setTimeout(() => map.invalidateSize(), 150);
+    });
+
+    // 연말연시 주의 모달 열기/닫기
+    const tipsModal = document.getElementById('tips-modal');
+    document.getElementById('btn-tips').addEventListener('click', () => tipsModal.classList.remove('hidden'));
+    document.getElementById('close-tips-modal').addEventListener('click', () => tipsModal.classList.add('hidden'));
+    document.getElementById('ok-tips-modal').addEventListener('click', () => tipsModal.classList.add('hidden'));
+    tipsModal.addEventListener('click', (e) => {
+      if (e.target === tipsModal) tipsModal.classList.add('hidden');
+    });
+
+    // 초기화
+    window.addEventListener('load', () => {
+      renderFilterTabs();
+      renderMapMarkersAndRoutes();
+      renderSpotList();
+      fitMapToFilteredSpots();
+    });
+
+    window.addEventListener('resize', () => {
+      map.invalidateSize();
+    });
+  </script>
+</body>
+</html>
